@@ -120,7 +120,7 @@ from graphdatascience.procedure_surface.api.pathfinding.all_shortest_path_sessio
 from graphdatascience.procedure_surface.api.pathfinding.bfs_session_endpoints import (
     BFSSessionEndpoints,
 )
-from graphdatascience.procedure_surface.api.pathfinding.dag_endpoints import DagEndpoints
+from graphdatascience.procedure_surface.api.pathfinding.dag_session_endpoints import DagSessionEndpoints
 from graphdatascience.procedure_surface.api.pathfinding.dfs_session_endpoints import (
     DFSSessionEndpoints,
 )
@@ -556,7 +556,7 @@ class AuraGraphDataScience:
         return self.closeness_centrality
 
     @property
-    def dag(self) -> DagEndpoints:
+    def dag(self) -> DagSessionEndpoints:
         """
         Return endpoints for Directed Acyclic Graph (DAG) algorithms.
         """
