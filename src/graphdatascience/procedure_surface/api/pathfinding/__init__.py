@@ -11,6 +11,7 @@ from graphdatascience.procedure_surface.api.pathfinding.bfs_session_endpoints im
     BFSSessionEndpoints,
 )
 from graphdatascience.procedure_surface.api.pathfinding.dag_endpoints import DagEndpoints
+from graphdatascience.procedure_surface.api.pathfinding.dag_session_endpoints import DagSessionEndpoints
 from graphdatascience.procedure_surface.api.pathfinding.dfs_endpoints import (
     DFSEndpoints,
     DFSMutateResult,
@@ -145,6 +146,9 @@ from graphdatascience.procedure_surface.api.pathfinding.steiner_tree_session_end
     SteinerTreeSessionEndpoints,
 )
 from graphdatascience.procedure_surface.api.pathfinding.topological_sort_endpoints import TopologicalSortEndpoints
+from graphdatascience.procedure_surface.api.pathfinding.topological_sort_session_endpoints import (
+    TopologicalSortSessionEndpoints,
+)
 
 __all__ = [
     "AStarMutateResult",
@@ -164,6 +168,7 @@ __all__ = [
     "DFSSessionEndpoints",
     "DFSStatsResult",
     "DagEndpoints",
+    "DagSessionEndpoints",
     "DeltaSteppingMutateResult",
     "DeltaSteppingSessionEndpoints",
     "DeltaSteppingStatsResult",
@@ -222,6 +227,7 @@ __all__ = [
     "SteinerTreeStatsResult",
     "SteinerTreeWriteResult",
     "TopologicalSortEndpoints",
+    "TopologicalSortSessionEndpoints",
     "YensMutateResult",
     "YensWriteResult",
 ]
