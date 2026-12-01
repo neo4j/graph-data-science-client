@@ -100,6 +100,9 @@ RETURN_CLASS_OVERRIDES: dict[type, type] = {
 
 # Parameters the spec exposes that the client does not map onto a method parameter.
 IGNORED_SPEC_PARAMETERS: dict[str, set[str]] = {
+    # A single model is read through the client's `gds.model.get`; its `list` takes no
+    # name filter, while the plugin procedure's `modelName` selects one model.
+    "model.list": {"model_name"},
     # The spec still publishes the deprecated singular `targetNode`; the client exposes
     # only the plural `target_nodes` (which accepts a single id or a list).
     "shortest_path.dijkstra": {"target_node"},
@@ -474,6 +477,13 @@ def _result_model(annotation: Any) -> type[BaseModel] | None:
     # The client wraps the spec's rows in a list or tuple where it returns several of
     # them (e.g. dropping a list of graphs); the rows themselves are what the spec models.
     if typing.get_origin(annotation) in (list, tuple):
+        models = [arg for arg in typing.get_args(annotation) if inspect.isclass(arg) and issubclass(arg, BaseModel)]
+        if len(models) == 1:
+            return models[0]
+
+    # An operation that returns rows only when it succeeded, e.g. `ModelDetails | None`
+    # for dropping a missing model; the rows are what the spec describes.
+    if typing.get_origin(annotation) in (typing.Union, UnionType):
         models = [arg for arg in typing.get_args(annotation) if inspect.isclass(arg) and issubclass(arg, BaseModel)]
         if len(models) == 1:
             return models[0]
