@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 
 import neo4j
 from neo4j import Address
+from neo4j.auth_management import AuthManager
 from pandas import DataFrame
 from tenacity import retry, retry_if_exception, stop_after_delay, wait_fixed
 
@@ -45,7 +46,7 @@ class Neo4jQueryRunner(QueryRunner):
     @staticmethod
     def create_for_db(
         endpoint: str | neo4j.Driver,
-        auth: tuple[str, str] | neo4j.Auth | None = None,
+        auth: tuple[str, str] | neo4j.Auth | AuthManager | None = None,
         aura_ds: bool = False,
         database: str | None = None,
         bookmarks: neo4j.Bookmarks | None = None,
@@ -79,6 +80,7 @@ class Neo4jQueryRunner(QueryRunner):
             query_runner = Neo4jQueryRunner(
                 endpoint,
                 protocol,
+                auth,
                 auto_close=False,
                 bookmarks=bookmarks,
                 database=database,
@@ -136,7 +138,7 @@ class Neo4jQueryRunner(QueryRunner):
         self,
         driver: neo4j.Driver,
         protocol: str,
-        auth: tuple[str, str] | neo4j.Auth | None = None,
+        auth: tuple[str, str] | neo4j.Auth | AuthManager | None = None,
         config: dict[str, Any] = {},
         database: str | None = neo4j.DEFAULT_DATABASE,
         auto_close: bool = False,
@@ -176,8 +178,9 @@ class Neo4jQueryRunner(QueryRunner):
     def get_auth(self) -> tuple[str, str] | None:
         if isinstance(self._auth, neo4j.Auth):
             return self._auth.principal, self._auth.credentials
-        else:
-            return self._auth
+        if isinstance(self._auth, AuthManager):
+            return None
+        return self._auth
 
     def resolve_hosted_in_aura(self) -> bool:
         self.hosted_in_aura = DbEnvironmentResolver.hosted_in_aura(self)

@@ -8,6 +8,9 @@
 
 ## Bug fixes
 
+- `Neo4jQueryRunner.create_for_db` now accepts a `neo4j.auth_management.AuthManager` as `auth` and keeps the
+  `auth` it is given when it is passed an existing driver. Previously it was dropped, so drivers that the
+  runner opens itself, such as the one for remote projection, connected without credentials.
 
 ## Improvements
 
