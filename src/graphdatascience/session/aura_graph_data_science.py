@@ -12,7 +12,9 @@ from graphdatascience.arrow_client.v2.gds_arrow_client import GdsArrowClient
 from graphdatascience.error.not_available_outside_aura import NotAvailableOutsideAura
 from graphdatascience.error.standalone_session_error import NotAvailableInStandaloneSessions
 from graphdatascience.procedure_surface.api import ConfigEndpoints
-from graphdatascience.procedure_surface.api.catalog.scale_properties_endpoints import ScalePropertiesEndpoints
+from graphdatascience.procedure_surface.api.catalog.scale_properties_session_endpoints import (
+    ScalePropertiesSessionEndpoints,
+)
 from graphdatascience.procedure_surface.api.centrality.articlerank_session_endpoints import (
     ArticleRankSessionEndpoints,
 )
@@ -862,7 +864,7 @@ class AuraGraphDataScience:
         )
 
     @property
-    def scale_properties(self) -> ScalePropertiesEndpoints:
+    def scale_properties(self) -> ScalePropertiesSessionEndpoints:
         """
         Return endpoints for scaling node properties.
         """

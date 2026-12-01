@@ -51,6 +51,9 @@ from graphdatascience.procedure_surface.api.catalog.scale_properties_endpoints i
     ScalePropertiesStatsResult,
     ScalePropertiesWriteResult,
 )
+from graphdatascience.procedure_surface.api.catalog.scale_properties_session_endpoints import (
+    ScalePropertiesSessionEndpoints,
+)
 from graphdatascience.procedure_surface.api.catalog.scaler_config import ScalerConfig
 
 __all__ = [
@@ -87,6 +90,7 @@ __all__ = [
     "RelationshipsWriteResult",
     "ScalePropertiesEndpoints",
     "ScalePropertiesMutateResult",
+    "ScalePropertiesSessionEndpoints",
     "ScalePropertiesStatsResult",
     "ScalePropertiesWriteResult",
     "ScalerConfig",

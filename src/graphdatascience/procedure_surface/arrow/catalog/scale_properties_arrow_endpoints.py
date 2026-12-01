@@ -6,19 +6,22 @@ from pydantic import BaseModel
 from graphdatascience.arrow_client.authenticated_flight_client import AuthenticatedArrowClient
 from graphdatascience.graph.graph_api import Graph
 from graphdatascience.procedure_surface.api.catalog.scale_properties_endpoints import (
-    ScalePropertiesEndpoints,
     ScalePropertiesMutateResult,
     ScalePropertiesStatsResult,
     ScalePropertiesWriteResult,
 )
+from graphdatascience.procedure_surface.api.catalog.scale_properties_session_endpoints import (
+    ScalePropertiesSessionEndpoints,
+)
 from graphdatascience.procedure_surface.api.catalog.scaler_config import ScalerConfig
 from graphdatascience.procedure_surface.api.default_values import ALL_LABELS
 from graphdatascience.procedure_surface.api.estimation_result import EstimationResult
+from graphdatascience.procedure_surface.api.job_handle import JobHandle
 from graphdatascience.procedure_surface.arrow.node_property_endpoints import NodePropertyEndpointsHelper
 from graphdatascience.session.remote_ops.write_protocols import WriteProtocol
 
 
-class ScalePropertiesArrowEndpoints(ScalePropertiesEndpoints):
+class ScalePropertiesArrowEndpoints(ScalePropertiesSessionEndpoints):
     def __init__(
         self,
         arrow_client: AuthenticatedArrowClient,
@@ -28,6 +31,35 @@ class ScalePropertiesArrowEndpoints(ScalePropertiesEndpoints):
         self._node_property_endpoints = NodePropertyEndpointsHelper(
             arrow_client, write_protocol, show_progress=show_progress
         )
+
+    def compute(
+        self,
+        G: Graph,
+        node_properties: list[str],
+        scaler: str | dict[str, str | int | float] | ScalerConfig,
+        node_labels: list[str] = ALL_LABELS,
+        sudo: bool = False,
+        log_progress: bool = True,
+        username: str | None = None,
+        concurrency: int | None = None,
+        job_id: str | None = None,
+    ) -> JobHandle:
+        # Convert ScalerConfig to dict if needed
+        scaler_value = scaler.model_dump() if isinstance(scaler, BaseModel) else scaler
+
+        config = self._node_property_endpoints.create_base_config(
+            G,
+            concurrency=concurrency,
+            job_id=job_id,
+            log_progress=log_progress,
+            node_labels=node_labels,
+            sudo=sudo,
+            username=username,
+            node_properties=node_properties,
+            scaler=scaler_value,
+        )
+
+        return self._node_property_endpoints.run_job(G, "v2/graph.nodeProperties.scale", config)
 
     def mutate(
         self,

@@ -78,6 +78,22 @@ def test_scale_properties_stream(
     assert len(result_df) == 3  # We have 3 nodes
 
 
+def test_scale_properties_compute(
+    scale_properties_endpoints: ScalePropertiesArrowEndpoints, sample_graph: Graph
+) -> None:
+    handle = scale_properties_endpoints.compute(
+        G=sample_graph, node_properties=["prop1"], scaler=ScalerConfig(type="MinMax")
+    )
+    summary = handle.summary()
+
+    assert summary["computeMillis"] >= 0
+    assert "prop1" in summary["scalerStatistics"]
+
+    df = handle.stream()
+    assert set(df.columns) == {"nodeId", "scaledProperty"}
+    assert len(df) == 3  # We have 3 nodes
+
+
 def test_scale_properties_mutate(
     scale_properties_endpoints: ScalePropertiesArrowEndpoints, sample_graph: Graph
 ) -> None:
