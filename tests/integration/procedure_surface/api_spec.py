@@ -43,8 +43,8 @@ class AlgorithmEntry(EndpointEntry):
     inputGraphParameter: str | None = None
 
 
-class GraphCatalogEndpointEntry(EndpointEntry):
-    """A `gds.graph.*` endpoint.
+class CatalogEndpointEntry(EndpointEntry):
+    """A catalog endpoint, e.g. one of the `gds.graph.*` or `gds.model.*` endpoints.
 
     The plugin declares some procedures with several modes and the session surface
     publishes one endpoint per operation, so the mode is part of the callable path
@@ -89,7 +89,8 @@ class EndpointSpec:
 class ApiSpec(BaseModel, extra="ignore"):
     apiSpecVersion: int
     algorithms: dict[str, AlgorithmEntry]
-    graphCatalogEndpoints: dict[str, GraphCatalogEndpointEntry] = {}
+    graphCatalogEndpoints: dict[str, CatalogEndpointEntry] = {}
+    modelCatalogEndpoints: dict[str, CatalogEndpointEntry] = {}
     defs: dict[str, dict[str, Any]]
 
     def resolve(self, ref: SchemaRef) -> dict[str, Any]:
@@ -135,7 +136,11 @@ class ApiSpec(BaseModel, extra="ignore"):
                     )
                 )
 
-        for catalog_entry in self.graphCatalogEndpoints.values():
+        catalog_entries = [
+            *self.graphCatalogEndpoints.values(),
+            *self.modelCatalogEndpoints.values(),
+        ]
+        for catalog_entry in catalog_entries:
             # The mode is part of the callable path; the session surface already spells
             # it out in the endpoint name, the plugin publishes the procedure name.
             catalog_mode = catalog_entry.mode

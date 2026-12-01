@@ -227,6 +227,45 @@ def test_graph_catalog_endpoints_default_to_none(tmp_path: Path) -> None:
     assert spec.graphCatalogEndpoints == {}
 
 
+# --- model catalog endpoints -------------------------------------------------------
+
+MODEL_CATALOG_SPEC: dict[str, Any] = {
+    "apiSpecVersion": 1,
+    "algorithms": {},
+    "modelCatalogEndpoints": {
+        "model.list": {
+            "description": "Lists models.",
+            "endpointName": "model.list",
+            "result": {"$ref": "#/$defs/FooStreamRow"},
+        },
+        "model.drop": {
+            "description": "Drops a model.",
+            "endpointName": "model.drop",
+            "config": {"$ref": "#/$defs/FooConfig"},
+        },
+    },
+    "defs": CATALOG_SPEC["defs"],
+}
+
+
+def test_model_catalog_endpoints_are_listed_per_operation() -> None:
+    spec = ApiSpec.model_validate(MODEL_CATALOG_SPEC)
+    endpoints = {endpoint.name: endpoint for endpoint in spec.endpoints()}
+
+    assert set(endpoints) == {"model.list", "model.drop"}
+    assert endpoints["model.list"].mode is None
+    assert endpoints["model.list"].config == {}
+    assert endpoints["model.list"].result == MODEL_CATALOG_SPEC["defs"]["FooStreamRow"]
+    assert endpoints["model.drop"].config == MODEL_CATALOG_SPEC["defs"]["FooConfig"]
+
+
+def test_model_catalog_endpoints_default_to_none() -> None:
+    # A spec without the section still loads; the session spec of older releases has none.
+    spec = ApiSpec.model_validate(SPEC)
+
+    assert spec.modelCatalogEndpoints == {}
+
+
 class WrongFieldsResult(BaseModel):
     wrong_field: int
 
