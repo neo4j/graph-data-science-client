@@ -73,10 +73,8 @@ IGNORED_PARAMETERS = {
     r".*collapse_path.*": ["relationship_types"],
     # single list through gds.model.get instead
     r".*model.list": ["model_name"],
-    # HITS is unweighted (per the GDS docs) but the spec wrongly exposes relationshipWeightProperty,
-    # so ignore it on every mode. The spec also exposes auth/hub properties on stats, which the
-    # client's stats mode does not take.
-    r".*hits\.": ["relationship_weight_property"],
+    # The GDS API spec exposes HITS's score prefixes as common config, while the client
+    # takes them on every mode but stats, whose result reports no scores.
     r".*hits\.stats": ["auth_property", "hub_property"],
 }
 
