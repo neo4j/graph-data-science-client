@@ -1406,7 +1406,7 @@ dev = [
     { name = "sphinx", marker = "python_full_version >= '3.13'", specifier = "==9.2.0" },
     { name = "sphinxcontrib-pydantic", specifier = "==0.4.0" },
     { name = "testcontainers", specifier = "==4.15.0" },
-    { name = "tox", specifier = "==4.67.15" },
+    { name = "tox", specifier = "==4.67.17" },
     { name = "types-colorama" },
     { name = "types-python-dateutil" },
     { name = "types-requests" },
@@ -1418,7 +1418,7 @@ dev-base = [
     { name = "pandas-stubs", specifier = "==3.1.0.261029" },
     { name = "python-dotenv", specifier = "<2" },
     { name = "ruff", specifier = "==0.17.6" },
-    { name = "tox", specifier = "==4.67.15" },
+    { name = "tox", specifier = "==4.67.17" },
     { name = "types-colorama" },
     { name = "types-python-dateutil" },
     { name = "types-requests" },
@@ -2536,7 +2536,7 @@ wheels = [
 
 [[package]]
 name = "neo4j-viz"
-version = "1.13.0"
+version = "1.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anywidget" },
@@ -2545,9 +2545,9 @@ dependencies = [
     { name = "pydantic-extra-types" },
     { name = "traitlets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ec/62/3d26db8f500923cb410904cce30fb00d7d283c09d3de7e17a6f7e264471a/neo4j_viz-1.13.0.tar.gz", hash = "sha256:b15ed41f0526f5806262b112453044ea08f1d391d147e30e5770e4daf679ba00", size = 2852205, upload-time = "2026-11-06T15:42:09.721Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/90/36/26b3da626443a6634ed0867f5a203f378960bcadeca36b7519a8c65137bc/neo4j_viz-1.14.0.tar.gz", hash = "sha256:94fe59761823416eb6b98d0b06eaf6370a641bc3677a8492bab045e715f04a5d", size = 2867997, upload-time = "2026-11-26T11:01:31.838Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/17/56/c9dd8e51f1fd286c2b59876228d9a6003be7e1964a1fd663c159b1bee6c2/neo4j_viz-1.13.0-py3-none-any.whl", hash = "sha256:7ef7aab99b1e6cead9193b0d8922be59251c7a6ecb2c3a7b02c1a30fb7888c53", size = 2861158, upload-time = "2026-11-06T15:42:08.189Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/f0/70a09553c8dfe6e6c8e61703043b459e31761bb9785804567efa5937b6ec/neo4j_viz-1.14.0-py3-none-any.whl", hash = "sha256:1199d7ad8814c188cfed85866cd536ab9c2226ce8d4cc90bf929826931df5c35", size = 2869608, upload-time = "2026-11-26T11:01:30.08Z" },
 ]
 
 [[package]]
@@ -4886,7 +4886,7 @@ wheels = [
 
 [[package]]
 name = "tox"
-version = "4.67.15"
+version = "4.67.17"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cachetools" },
@@ -4901,9 +4901,9 @@ dependencies = [
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
     { name = "virtualenv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6e/71/3187e0915c305605d00736e81523e4a240e66249579e1556a8475d05ba33/tox-4.67.15.tar.gz", hash = "sha256:70307cf6cc0a328ca766dc8c20939c697af48d4df2d4bd0c93531eb3be50295d", size = 469602, upload-time = "2026-11-17T22:39:28.995Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/74/60/ec895684edbd69456be42e699ee143163e1d8b053453cf0602171b5967e9/tox-4.67.17.tar.gz", hash = "sha256:8b170aa8d97cd3020f221fb876902aa70878b9fcbdbd1440ab3a33502b6c4d4e", size = 481139, upload-time = "2026-11-28T02:01:38.915Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3d/f8/be922c5cdb9d1429e2d45014a3a7eb153293fe693f3f0bb360b466e634f8/tox-4.67.15-py3-none-any.whl", hash = "sha256:963219a3c5e4544408b19087b0c1a41932fc792d9ae0c40438aec4e88c48c676", size = 372450, upload-time = "2026-11-17T22:39:27.517Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/54/ebee5fafb3faa1343f7f0e8a6f999d25568c72a78909e99a4989a0f9b325/tox-4.67.17-py3-none-any.whl", hash = "sha256:0bdd50bf5ef104cbaeaafdaa134188b554d6e5a426dd5fc381cb1ca245e823e5", size = 381681, upload-time = "2026-11-28T02:01:37.03Z" },
 ]
 
 [[package]]
