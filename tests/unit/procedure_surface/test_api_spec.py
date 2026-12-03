@@ -266,6 +266,40 @@ def test_model_catalog_endpoints_default_to_none() -> None:
     assert spec.modelCatalogEndpoints == {}
 
 
+# --- pipeline catalog endpoints ----------------------------------------------------
+
+PIPELINE_CATALOG_SPEC: dict[str, Any] = {
+    "apiSpecVersion": 1,
+    "algorithms": {},
+    "pipelineCatalogEndpoints": {
+        "pipeline.list": {
+            "description": "Lists pipelines.",
+            "endpointName": "pipeline.list",
+            "config": {"$ref": "#/$defs/FooConfig"},
+            "result": {"$ref": "#/$defs/FooStreamRow"},
+        },
+    },
+    "defs": CATALOG_SPEC["defs"],
+}
+
+
+def test_pipeline_catalog_endpoints_are_listed_per_operation() -> None:
+    spec = ApiSpec.model_validate(PIPELINE_CATALOG_SPEC)
+    endpoints = {endpoint.name: endpoint for endpoint in spec.endpoints()}
+
+    assert set(endpoints) == {"pipeline.list"}
+    assert endpoints["pipeline.list"].mode is None
+    assert endpoints["pipeline.list"].config == PIPELINE_CATALOG_SPEC["defs"]["FooConfig"]
+    assert endpoints["pipeline.list"].result == PIPELINE_CATALOG_SPEC["defs"]["FooStreamRow"]
+
+
+def test_pipeline_catalog_endpoints_default_to_none() -> None:
+    # A spec without the section still loads; the session spec of older releases has none.
+    spec = ApiSpec.model_validate(SPEC)
+
+    assert spec.pipelineCatalogEndpoints == {}
+
+
 class WrongFieldsResult(BaseModel):
     wrong_field: int
 

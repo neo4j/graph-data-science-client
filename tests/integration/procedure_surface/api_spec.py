@@ -91,6 +91,7 @@ class ApiSpec(BaseModel, extra="ignore"):
     algorithms: dict[str, AlgorithmEntry]
     graphCatalogEndpoints: dict[str, CatalogEndpointEntry] = {}
     modelCatalogEndpoints: dict[str, CatalogEndpointEntry] = {}
+    pipelineCatalogEndpoints: dict[str, CatalogEndpointEntry] = {}
     defs: dict[str, dict[str, Any]]
 
     def resolve(self, ref: SchemaRef) -> dict[str, Any]:
@@ -139,6 +140,7 @@ class ApiSpec(BaseModel, extra="ignore"):
         catalog_entries = [
             *self.graphCatalogEndpoints.values(),
             *self.modelCatalogEndpoints.values(),
+            *self.pipelineCatalogEndpoints.values(),
         ]
         for catalog_entry in catalog_entries:
             # The mode is part of the callable path; the session surface already spells
