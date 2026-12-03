@@ -8,10 +8,6 @@ from graphdatascience.session import AuraGraphDataScience
 from graphdatascience.session.session_lifecycle_manager import Noop
 
 UNMAPPED_ENDPOINTS = [
-    "pipeline.drop",
-    "pipeline.exists",
-    "pipeline.linkPrediction",
-    "pipeline.linkPrediction.predict",
     "pipeline.nodeRegression.features.select",
     "centrality.hits",
     "centrality.hits.estimate",

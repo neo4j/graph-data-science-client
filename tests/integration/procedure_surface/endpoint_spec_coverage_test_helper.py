@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 import typing
+from dataclasses import dataclass
 from datetime import datetime
 from types import UnionType
 from typing import Any
@@ -127,6 +128,24 @@ IGNORED_SPEC_PARAMETERS: dict[str, set[str]] = {
     },
 }
 
+# Spec defaults the client deliberately diverges from; each use is reported
+# (UnverifiedDefault) rather than asserted.
+UNVERIFIED_DEFAULT_VALUES: dict[str, set[str]] = {
+    # deliberate divergence: spec/server default True, client False
+    "pipeline.drop": {"fail_if_missing"},
+}
+
+
+@dataclass(frozen=True)
+class UnverifiedDefault:
+    """A parameter default the client deliberately diverges from the published spec."""
+
+    endpoint: str
+    parameter: str
+    spec_default: Any
+    client_default: Any
+
+
 # Maps a JSON Schema type to the Python type kinds an annotation may use for it. `number`
 # accepts `int` because an integer is a valid JSON number.
 _TYPE_COMPATIBILITY: dict[str, set[str]] = {
@@ -153,6 +172,7 @@ def assert_endpoint_spec_coverage(
 
     missing_endpoints: set[str] = set()
     available_endpoints: set[str] = set()
+    unverified_defaults: list[UnverifiedDefault] = []
 
     for endpoint in endpoint_specs:
         if not endpoint.standalone:
@@ -169,12 +189,13 @@ def assert_endpoint_spec_coverage(
             continue
 
         available_endpoints.add(client_path)
-        verify_configuration_fields(callable_object, endpoint, client_only_parameters)
+        unverified_defaults.extend(verify_configuration_fields(callable_object, endpoint, client_only_parameters))
         verify_result_fields(callable_object, endpoint)
 
     print("\nAPI Spec Coverage Summary:")
     print(f"Total endpoint specs found: {len(endpoint_specs)}")
     print(f"Available through the client: {len(available_endpoints)}")
+    _report_unverified_defaults(unverified_defaults)
 
     assert not missing_endpoints, f"Unexpectedly missing endpoints {len(missing_endpoints)} ({missing_endpoints})"
 
@@ -198,10 +219,11 @@ def verify_configuration_fields(
     callable_object: Any,
     endpoint: EndpointSpec,
     client_only_parameters: set[str] | None = None,
-) -> None:
+) -> list[UnverifiedDefault]:
     client_path = _client_path(endpoint)
     expected = _expected_parameters(endpoint)
     excluded = client_only_parameters or set()
+    unverified: list[UnverifiedDefault] = []
 
     signature = inspect.signature(callable_object)
     graph_argument = _graph_argument(endpoint, signature)
@@ -242,17 +264,29 @@ def verify_configuration_fields(
             and parameter.default is not None
             and _normalise_default(parameter.default) != _normalise_default(schema.get("default"))
         ):
-            raise ValueError(
-                f"Mismatching default value for parameter `{name}` "
-                f"(client: {_normalise_default(parameter.default)!r}, spec: {schema.get('default')!r}) "
-                f"at endpoint `{client_path}`."
-            )
+            if name in _unverified_default_parameters(endpoint):
+                unverified.append(
+                    UnverifiedDefault(
+                        endpoint=client_path,
+                        parameter=name,
+                        spec_default=schema.get("default"),
+                        client_default=parameter.default,
+                    )
+                )
+            else:
+                raise ValueError(
+                    f"Mismatching default value for parameter `{name}` "
+                    f"(client: {_normalise_default(parameter.default)!r}, spec: {schema.get('default')!r}) "
+                    f"at endpoint `{client_path}`."
+                )
 
         if not _types_compatible(schema, annotations.get(name)):
             raise ValueError(
                 f"Mismatching type for parameter `{name}` "
                 f"(client: {annotations.get(name)}, spec: {schema}) at endpoint `{client_path}`."
             )
+
+    return unverified
 
 
 def verify_result_fields(
@@ -367,6 +401,27 @@ def _ignored_spec_parameters(endpoint: EndpointSpec) -> set[str]:
         ignored |= IGNORED_SPEC_PARAMETERS.get(client_path.removesuffix(mode_suffix), set())
 
     return ignored
+
+
+def _unverified_default_parameters(endpoint: EndpointSpec) -> set[str]:
+    """Client parameters this endpoint's spec deliberately defaults differently."""
+    names: set[str] = set()
+    for key in _table_keys(endpoint):
+        names |= UNVERIFIED_DEFAULT_VALUES.get(key, set())
+
+    return names
+
+
+def _report_unverified_defaults(unverified: list[UnverifiedDefault]) -> None:
+    if not unverified:
+        return
+
+    print(f"\nSpec defaults not verified against the client ({len(unverified)}):")
+    for item in unverified:
+        print(
+            f"  {item.endpoint}.{item.parameter}: spec default {item.spec_default!r}, "
+            f"client default {item.client_default!r}"
+        )
 
 
 def _graph_argument(endpoint: EndpointSpec, signature: inspect.Signature) -> str | None:
