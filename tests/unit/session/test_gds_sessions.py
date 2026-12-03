@@ -768,25 +768,26 @@ def test_create_standalone_session(aura_api: AuraApi) -> None:
     assert actual_session.ttl == ttl
 
 
-def test_create_standalone_session_with_driver(aura_api: AuraApi) -> None:
+def test_create_session_with_driver(aura_api: AuraApi) -> None:
+    instance = _setup_db_instance(aura_api)
     sessions = FakeGdsSessions(aura_api, hosted_in_aura=False)
     driver = neo4j.GraphDatabase.driver("neo4j+s://foo.bar:7687", auth=("dbuser", "db_pw"))
 
     sessions.get_or_create(
         "my-session",
         "8GB",
-        DbmsConnectionInfo(driver=driver, database="mydb"),
-        cloud_location=CloudLocation(region="leipzig-1", provider="aws"),
+        DbmsConnectionInfo(driver=driver, aura_instance_id=instance.id, database="mydb"),
     )
 
     db_conn = sessions.create_db_runner_calls[0]["db_connection"]
     assert db_conn.driver is driver
-    assert db_conn.get_uri() == "neo4j+s://foo.bar:7687"
+    assert db_conn.uri is None
     assert db_conn.database == "mydb"
     driver.close()
 
 
 def test_create_session_with_driver_and_driver_config_fails(aura_api: AuraApi) -> None:
+    instance = _setup_db_instance(aura_api)
     sessions = FakeGdsSessions(aura_api, hosted_in_aura=False)
     driver = neo4j.GraphDatabase.driver("neo4j+s://foo.bar:7687", auth=("dbuser", "db_pw"))
 
@@ -794,8 +795,7 @@ def test_create_session_with_driver_and_driver_config_fails(aura_api: AuraApi) -
         sessions.get_or_create(
             "my-session",
             "8GB",
-            DbmsConnectionInfo(driver=driver),
-            cloud_location=CloudLocation(region="leipzig-1", provider="aws"),
+            DbmsConnectionInfo(driver=driver, aura_instance_id=instance.id),
             neo4j_driver_config={"max_connection_pool_size": 5},
         )
     driver.close()

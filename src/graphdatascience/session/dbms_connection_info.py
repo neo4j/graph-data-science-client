@@ -13,7 +13,7 @@ class DbmsConnectionInfo:
     Supports both username/password as well as the authentication options provided by the Neo4j Python driver.
     """
 
-    # 'uri', 'aura_instance_id' or 'driver' must be provided.
+    # 'uri' or 'aura_instance_id' must be provided. If a 'driver' is given, 'aura_instance_id' is required.
     uri: str | None = None
 
     username: str | None = None
@@ -27,7 +27,7 @@ class DbmsConnectionInfo:
 
     # Optional: an already connected driver, used instead of creating one from the uri and credentials.
     # The driver is owned by the caller and is never closed by the session.
-    # `uri` and `aura_instance_id` are optional in this case. The uri is derived from the driver if not given.
+    # `aura_instance_id` is required in this case, as the instance cannot be derived from the driver.
     driver: Driver | None = None
 
     def __post_init__(self) -> None:
@@ -43,8 +43,11 @@ class DbmsConnectionInfo:
                 "Cannot provide authentication together with a driver. The driver is already authenticated."
             )
 
-        if (self.aura_instance_id is None) and (self.uri is None) and (self.driver is None):
-            raise ValueError("Either 'uri', 'aura_instance_id' or 'driver' must be provided.")
+        if self.driver is not None and self.aura_instance_id is None:
+            raise ValueError("'aura_instance_id' must be provided together with a 'driver'.")
+
+        if (self.aura_instance_id is None) and (self.uri is None):
+            raise ValueError("Either 'uri' or 'aura_instance_id' must be provided.")
 
     def get_auth(self) -> Auth | None:
         """

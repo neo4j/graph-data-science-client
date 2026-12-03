@@ -70,8 +70,14 @@ class SessionTargetResolver:
                 raise ValueError(
                     "`neo4j_driver_config` cannot be used together with a `driver`, as the driver is already configured."
                 )
-            if not db_connection.uri:
-                db_connection.set_uri(Neo4jQueryRunner.uri_from_driver(db_connection.driver))
+
+            db_runner = self._create_db_runner(db_connection, None)
+            instance_type = self._detect_instance_type(db_runner, db_connection)
+            if instance_type is InstanceType.DATABASE and instance_id:
+                instance_id = self._resolve_aura_db_instance(instance_id).id
+            if not instance_id:
+                raise ValueError("'aura_instance_id' must be provided when passing a driver object.")
+            return self._attached(db_runner, instance_type, instance_id, database_id)
 
         if db_connection.uri:
             # With a uri we can connect right away, so detect the type before involving the Aura API.
@@ -141,7 +147,8 @@ class SessionTargetResolver:
 
     def _detect_instance_type(self, db_runner: Neo4jQueryRunner, db_connection: DbmsConnectionInfo) -> InstanceType:
         instance_type = InstanceTypeResolver(db_runner).resolve()
-        self._logger.debug(f"Detected instance type `{instance_type}` for `{db_connection.get_uri()}`.")
+        target = db_connection.uri or "the provided driver"
+        self._logger.debug(f"Detected instance type `{instance_type}` for `{target}`.")
         return instance_type
 
 
