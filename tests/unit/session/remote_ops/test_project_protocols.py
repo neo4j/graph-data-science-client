@@ -300,14 +300,14 @@ class TestProjectProtocolV4:
                 "jobId": "store-job",
                 "undirectedRelationshipTypes": ["ACTED_IN"],
                 "inverseIndexedRelationshipTypes": [],
-                "readConcurrency": 8,
+                "concurrency": 8,
+                "batchSize": 50,
             },
             "arrow_config": {
                 "host": "arrow.host",
                 "port": 1234,
                 "token": "some-token",
                 "encrypted": True,
-                "batchSize": 50,
             },
         }
 
