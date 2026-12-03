@@ -237,7 +237,11 @@ class ProjectProtocolV4(ProjectProtocol):
             job_id=job_id,
             undirectedRelationshipTypes=undirected_relationship_types,
             inverseIndexedRelationshipTypes=inverse_indexed_relationship_types,
-            readConcurrency=concurrency,
+            # gds.arrow.project.store.v4 reads the scan concurrency and batch size from
+            # `configuration` (RemoteStoreProjectionBaseInput.concurrency()/batchSize()).
+            # `readConcurrency` and `arrow_config.batchSize` are not read by this endpoint.
+            concurrency=concurrency,
+            batch_size=batch_size,
         )
 
         params = {
@@ -245,7 +249,7 @@ class ProjectProtocolV4(ProjectProtocol):
             "node_labels": node_label_filter,
             "relationship_types": relationship_type_filter,
             "configuration": configuration,
-            "arrow_config": build_arrow_config(self._arrow_client, batch_size),
+            "arrow_config": build_arrow_config(self._arrow_client),
         }
 
         actual_job_id, projection_query_runner = self._start_job(
