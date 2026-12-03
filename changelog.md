@@ -6,6 +6,10 @@
 ## New features
 
 
+- `DbmsConnectionInfo` accepts an already connected `neo4j.Driver` via the new `driver` parameter,
+  which can be passed to `GdsSessions.get_or_create`. The driver is not closed by the session.
+  `aura_instance_id` is required in this case.
+
 ## Bug fixes
 
 - `Neo4jQueryRunner.create_for_db` now accepts a `neo4j.auth_management.AuthManager` as `auth` and keeps the

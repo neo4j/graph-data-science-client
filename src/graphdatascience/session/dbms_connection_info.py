@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-from neo4j import Auth, basic_auth
+from neo4j import Auth, Driver, basic_auth
 
 
 @dataclass
@@ -13,7 +13,7 @@ class DbmsConnectionInfo:
     Supports both username/password as well as the authentication options provided by the Neo4j Python driver.
     """
 
-    # 'uri' or 'aura_instance_id' must be provided.
+    # 'uri' or 'aura_instance_id' must be provided. If a 'driver' is given, 'aura_instance_id' is required.
     uri: str | None = None
 
     username: str | None = None
@@ -25,6 +25,11 @@ class DbmsConnectionInfo:
     aura_instance_id: str | None = None
     aura_database_id: str | None = None  # Required if the aura_instance is a multi-db instance
 
+    # Optional: an already connected driver, used instead of creating one from the uri and credentials.
+    # The driver is owned by the caller and is never closed by the session.
+    # `aura_instance_id` is required in this case, as the instance cannot be derived from the driver.
+    driver: Driver | None = None
+
     def __post_init__(self) -> None:
         # Validate auth fields
         if (self.username or self.password) and self.auth:
@@ -32,6 +37,14 @@ class DbmsConnectionInfo:
                 "Cannot provide both username/password and token for authentication. "
                 "Please provide either a username/password or a token."
             )
+
+        if self.driver is not None and (self.username or self.password or self.auth):
+            raise ValueError(
+                "Cannot provide authentication together with a driver. The driver is already authenticated."
+            )
+
+        if self.driver is not None and self.aura_instance_id is None:
+            raise ValueError("'aura_instance_id' must be provided together with a 'driver'.")
 
         if (self.aura_instance_id is None) and (self.uri is None):
             raise ValueError("Either 'uri' or 'aura_instance_id' must be provided.")

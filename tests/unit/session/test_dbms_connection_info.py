@@ -64,3 +64,19 @@ def test_dbms_connection_info_fail_on_missing_instance_uri() -> None:
             username="neo4j",
             password="password",
         )
+
+
+def test_dbms_connection_info_driver_rejects_auth() -> None:
+    driver = neo4j.GraphDatabase.driver("bolt://localhost:7687")
+
+    with pytest.raises(ValueError, match="Cannot provide authentication together with a driver"):
+        DbmsConnectionInfo(driver=driver, aura_instance_id="id", username="neo4j", password="password")
+    driver.close()
+
+
+def test_dbms_connection_info_driver_requires_instance_id() -> None:
+    driver = neo4j.GraphDatabase.driver("bolt://localhost:7687")
+
+    with pytest.raises(ValueError, match="'aura_instance_id' must be provided together with a 'driver'"):
+        DbmsConnectionInfo(driver=driver)
+    driver.close()
