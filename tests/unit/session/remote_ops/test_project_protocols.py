@@ -280,6 +280,7 @@ class TestProjectProtocolV4:
             relationship_properties=["weight"],
             job_id="store-job",
             concurrency=8,
+            read_concurrency=128,
             undirected_relationship_types=["ACTED_IN"],
             inverse_indexed_relationship_types=[],
             batch_size=50,
@@ -300,14 +301,15 @@ class TestProjectProtocolV4:
                 "jobId": "store-job",
                 "undirectedRelationshipTypes": ["ACTED_IN"],
                 "inverseIndexedRelationshipTypes": [],
-                "readConcurrency": 8,
+                "concurrency": 8,
+                "readConcurrency": 128,
+                "batchSize": 50,
             },
             "arrow_config": {
                 "host": "arrow.host",
                 "port": 1234,
                 "token": "some-token",
                 "encrypted": True,
-                "batchSize": 50,
             },
         }
 

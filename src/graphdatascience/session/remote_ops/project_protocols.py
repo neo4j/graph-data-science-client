@@ -57,6 +57,7 @@ class ProjectProtocol(ABC):
         relationship_properties: list[str] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -150,6 +151,7 @@ class ProjectProtocolV3(ProjectProtocol):
         relationship_properties: list[str] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -227,6 +229,7 @@ class ProjectProtocolV4(ProjectProtocol):
         relationship_properties: list[str] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -237,7 +240,10 @@ class ProjectProtocolV4(ProjectProtocol):
             job_id=job_id,
             undirectedRelationshipTypes=undirected_relationship_types,
             inverseIndexedRelationshipTypes=inverse_indexed_relationship_types,
-            readConcurrency=concurrency,
+            concurrency=concurrency,
+            # unused in so <2026.12
+            readConcurrency=read_concurrency,
+            batch_size=batch_size,
         )
 
         params = {
@@ -245,7 +251,7 @@ class ProjectProtocolV4(ProjectProtocol):
             "node_labels": node_label_filter,
             "relationship_types": relationship_type_filter,
             "configuration": configuration,
-            "arrow_config": build_arrow_config(self._arrow_client, batch_size),
+            "arrow_config": build_arrow_config(self._arrow_client),
         }
 
         actual_job_id, projection_query_runner = self._start_job(

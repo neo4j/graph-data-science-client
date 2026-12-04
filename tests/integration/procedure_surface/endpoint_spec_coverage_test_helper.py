@@ -120,11 +120,10 @@ IGNORED_SPEC_PARAMETERS: dict[str, set[str]] = {
     # The client's node-property drop takes `username` but not the other two.
     "graph.node_properties.drop": {"log_progress", "sudo"},
     # The store projection is driven with label and type filters instead of the
-    # projections the procedure takes, and reads with the session's own concurrency.
+    # projections the procedure takes.
     "gds.arrow.project.store.v4": {
         "node_projection",
         "relationship_projection",
-        "read_concurrency",
     },
 }
 

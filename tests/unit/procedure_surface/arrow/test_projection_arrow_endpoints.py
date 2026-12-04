@@ -173,3 +173,17 @@ def test_cypher_async_overwrite_drops_existing_graph(mocker: MockerFixture) -> N
     endpoints.cypher_async("g", "MATCH (n) RETURN gds.graph.project.remote(n, n)", overwrite=True)
 
     drop_spy.assert_called_once_with("g", fail_if_missing=False)
+
+
+def test_native_async_forwards_read_concurrency(mocker: MockerFixture) -> None:
+    endpoints, _ = _endpoints_with_mocked_projection(mocker, show_progress=False)
+    start_store_projection = mocker.patch.object(
+        endpoints._project_protocol,
+        "start_store_projection",
+        return_value=("job-1", mocker.Mock()),
+    )
+
+    endpoints.native_async("g", ["A"], ["REL"], read_concurrency=64)
+
+    protocol_args = start_store_projection.call_args.args
+    assert protocol_args[7] == 64
