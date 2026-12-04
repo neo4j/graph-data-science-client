@@ -12,7 +12,7 @@
 
 - The `native` and `native_async` projection methods in Aura Graph Analytics accept a new
   `read_concurrency` parameter. It is forwarded to the database and will control the store
-  read parallelism on database versions that support it. Current versions ignore it.
+  read parallelism on database versions >2026.11. Current versions ignore it.
 
 ## Bug fixes
 
