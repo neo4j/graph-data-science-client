@@ -80,7 +80,6 @@ class TestProjectProtocolV3:
             job_id="my-job",
             query_parameters={"foo": "bar"},
             concurrency=4,
-            read_concurrency=99,
             undirected_relationship_types=["REL"],
             inverse_indexed_relationship_types=["REL2"],
             batch_size=200,
@@ -91,7 +90,6 @@ class TestProjectProtocolV3:
 
         assert len(qr.queries) == 1
         assert "gds.arrow.project.v3" in qr.queries[0]
-        # `read_concurrency` is not forwarded on v3: the v3 config parser rejects unknown keys.
         assert qr.params[0] == {
             "graph_name": "myGraph",
             "query": "MATCH (n) RETURN n",
@@ -235,7 +233,6 @@ class TestProjectProtocolV4:
             job_id="my-job",
             query_parameters={"foo": "bar"},
             concurrency=4,
-            read_concurrency=128,
             undirected_relationship_types=["REL"],
             inverse_indexed_relationship_types=["REL2"],
             batch_size=200,
@@ -255,7 +252,6 @@ class TestProjectProtocolV4:
                 "undirectedRelationshipTypes": ["REL"],
                 "inverseIndexedRelationshipTypes": ["REL2"],
                 "concurrency": 4,
-                "readConcurrency": 128,
             },
             "arrow_config": {
                 "host": "arrow.host",

@@ -51,7 +51,6 @@ class ProjectArrowEndpoints:
         query_parameters: dict[str, Any] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
-        read_concurrency: int | None = None,
         undirected_relationship_types: typing.List[str] | None = None,
         inverse_indexed_relationship_types: typing.List[str] | None = None,
         batch_size: int | None = None,
@@ -74,10 +73,6 @@ class ProjectArrowEndpoints:
             Identifier for the computation.
         concurrency
             Number of concurrent threads to use.
-        read_concurrency
-            Number of concurrent threads used by the database to read the store.
-            Forwarded for compatibility; it takes effect on database releases that
-            support it and is ignored otherwise.
         undirected_relationship_types
             List of relationship types to treat as undirected.
         inverse_indexed_relationship_types
@@ -109,7 +104,6 @@ class ProjectArrowEndpoints:
             job_id,
             query_parameters,
             concurrency,
-            read_concurrency,
             undirected_relationship_types,
             inverse_indexed_relationship_types,
             batch_size,
@@ -130,7 +124,6 @@ class ProjectArrowEndpoints:
         query_parameters: dict[str, Any] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
-        read_concurrency: int | None = None,
         undirected_relationship_types: typing.List[str] | None = None,
         inverse_indexed_relationship_types: typing.List[str] | None = None,
         batch_size: int | None = None,
@@ -155,7 +148,6 @@ class ProjectArrowEndpoints:
             job_id,
             query_parameters,
             concurrency,
-            read_concurrency,
             undirected_relationship_types,
             inverse_indexed_relationship_types,
             batch_size,
