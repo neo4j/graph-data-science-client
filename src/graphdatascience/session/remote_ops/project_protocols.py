@@ -37,6 +37,7 @@ class ProjectProtocol(ABC):
         job_id: str,
         query_parameters: dict[str, Any] | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -57,6 +58,7 @@ class ProjectProtocol(ABC):
         relationship_properties: list[str] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -103,12 +105,17 @@ class ProjectProtocolV3(ProjectProtocol):
         job_id: str,
         query_parameters: dict[str, Any] | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
     ) -> Tuple[str, QueryRunner]:
         self._result_cache.pop(job_id, None)
 
+        # `read_concurrency` is not forwarded: the v3 procedure parses its configuration
+        # with a strict, hand-written parser (RemoteProjectionConfig.create) that rejects
+        # unknown keys. The v4 inputs tolerate it, so it is sent there for forward
+        # compatibility instead.
         configuration = ConfigConverter.convert_to_gds_config(
             queryParameters=query_parameters,
             undirectedRelationshipTypes=undirected_relationship_types,
@@ -150,6 +157,7 @@ class ProjectProtocolV3(ProjectProtocol):
         relationship_properties: list[str] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -191,6 +199,7 @@ class ProjectProtocolV4(ProjectProtocol):
         job_id: str,
         query_parameters: dict[str, Any] | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -200,6 +209,10 @@ class ProjectProtocolV4(ProjectProtocol):
             undirectedRelationshipTypes=undirected_relationship_types,
             inverseIndexedRelationshipTypes=inverse_indexed_relationship_types,
             concurrency=concurrency,
+            # Forward compatibility: current servers ignore this key (the generated
+            # input does not read it). A later database release can wire it as the
+            # scan/read parallelism without a client change.
+            readConcurrency=read_concurrency,
         )
 
         params = {
@@ -227,6 +240,7 @@ class ProjectProtocolV4(ProjectProtocol):
         relationship_properties: list[str] | None = None,
         job_id: str | None = None,
         concurrency: int | None = None,
+        read_concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
         inverse_indexed_relationship_types: list[str] | None = None,
         batch_size: int | None = None,
@@ -239,8 +253,10 @@ class ProjectProtocolV4(ProjectProtocol):
             inverseIndexedRelationshipTypes=inverse_indexed_relationship_types,
             # gds.arrow.project.store.v4 reads the scan concurrency and batch size from
             # `configuration` (RemoteStoreProjectionBaseInput.concurrency()/batchSize()).
-            # `readConcurrency` and `arrow_config.batchSize` are not read by this endpoint.
             concurrency=concurrency,
+            # Accepted by the input but not wired into the scan yet; sent for forward
+            # compatibility so a later database release can apply it (see GDSA-1995).
+            readConcurrency=read_concurrency,
             batch_size=batch_size,
         )
 
