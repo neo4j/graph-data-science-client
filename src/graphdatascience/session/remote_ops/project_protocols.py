@@ -240,11 +240,8 @@ class ProjectProtocolV4(ProjectProtocol):
             job_id=job_id,
             undirectedRelationshipTypes=undirected_relationship_types,
             inverseIndexedRelationshipTypes=inverse_indexed_relationship_types,
-            # gds.arrow.project.store.v4 reads the scan concurrency and batch size from
-            # `configuration` (RemoteStoreProjectionBaseInput.concurrency()/batchSize()).
             concurrency=concurrency,
-            # Accepted by the input but not wired into the scan yet; sent for forward
-            # compatibility so a later database release can apply it (see GDSA-1995).
+            # unused in so <2026.12
             readConcurrency=read_concurrency,
             batch_size=batch_size,
         )
