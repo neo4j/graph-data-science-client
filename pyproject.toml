@@ -63,8 +63,8 @@ dev = [
 dev-base = [
     "ruff==0.17.6",
     "mypy==2.4.1",
-    "pandas-stubs==3.1.0.261029",
-    "tox==4.67.17",
+    "pandas-stubs==3.1.2.261202",
+    "tox==4.67.21",
     "types-setuptools==84.2.0.20261204",
     "types-requests",
     "types-tqdm",
