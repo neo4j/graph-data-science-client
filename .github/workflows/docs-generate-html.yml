@@ -49,10 +49,14 @@ jobs:
           token: ${{ secrets.DOCS_DISPATCH_TOKEN }}
           repository: neo4j/docs-publish
           event-type: publish-html
+          # "args" is added to the S3 sync of the publish. The publish deletes what is in the bucket for a
+          # version and is not in the build, so this keeps the API docs, which are built and published
+          # separately to <version>/api/. Only this repository has it: the rest of the file is as in docs-template.
           client-payload: |-
             {
               "org": "${{ github.repository_owner }}",
               "repo": "${{ github.event.repository.name }}",
               "run_id": "${{ github.run_id }}",
-              "publish_env": "${{ inputs.publish-env }}"
+              "publish_env": "${{ inputs.publish-env }}",
+              "args": "--exclude 'api/*'"
             }
