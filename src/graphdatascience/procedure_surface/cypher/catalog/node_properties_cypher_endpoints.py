@@ -1,3 +1,5 @@
+from typing import Any
+
 from pandas import DataFrame
 
 from graphdatascience.arrow_client.v1.gds_arrow_client import GdsArrowClient
@@ -66,6 +68,19 @@ class NodePropertiesCypherEndpoints(NodePropertiesEndpoints):
             return join_db_node_properties(result, db_node_properties, self._query_runner)
         else:
             return result
+
+    def get(
+        self,
+        G: Graph,
+        node_properties: list[str],
+        node_ids: list[int],
+        *,
+        node_label: str = "*",
+    ) -> dict[int, dict[str, Any]]:
+        raise NotImplementedError(
+            "Retrieving node properties by node id is only available in GDS Sessions. "
+            "Use `gds.util.node_property` instead."
+        )
 
     def write(
         self,

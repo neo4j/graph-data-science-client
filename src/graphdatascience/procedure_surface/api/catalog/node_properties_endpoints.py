@@ -60,6 +60,36 @@ class NodePropertiesEndpoints(ABC):
         pass
 
     @abstractmethod
+    def get(
+        self,
+        G: Graph,
+        node_properties: list[str],
+        node_ids: list[int],
+        *,
+        node_label: str = "*",
+    ) -> dict[int, dict[str, Any]]:
+        """
+        Retrieves the specified node properties for the given node ids.
+
+        Parameters
+        ----------
+        G
+            Graph object to use
+        node_properties
+            The node properties to retrieve
+        node_ids
+            Original node ids to retrieve the properties for
+        node_label
+            Only retrieve properties for nodes having this label. Defaults to ``*``, matching all nodes.
+
+        Returns
+        -------
+        dict[int, dict[str, Any]]
+            A mapping from node id to the requested properties. Nodes not matching ``node_label`` are omitted.
+        """
+        pass
+
+    @abstractmethod
     def write(
         self,
         G: Graph,

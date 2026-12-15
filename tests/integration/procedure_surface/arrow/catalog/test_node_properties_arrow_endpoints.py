@@ -122,6 +122,26 @@ def test_stream_single_node_property_with_labels(
     assert set(result["propertyValue"].tolist()) == {1, 2, 3}
 
 
+def test_get_node_properties(node_properties_endpoints: NodePropertiesArrowEndpoints, sample_graph: Graph) -> None:
+    result = node_properties_endpoints.get(G=sample_graph, node_properties=["prop1", "prop2"], node_ids=[0, 2])
+
+    assert result == {0: {"prop1": 1, "prop2": 42.0}, 2: {"prop1": 3, "prop2": 44.0}}
+
+
+def test_get_node_properties_filtered_by_node_label(
+    node_properties_endpoints: NodePropertiesArrowEndpoints, sample_graph: Graph
+) -> None:
+    matching = node_properties_endpoints.get(
+        G=sample_graph, node_properties=["prop1"], node_ids=[0, 1, 2], node_label="Node"
+    )
+    assert matching == {0: {"prop1": 1}, 1: {"prop1": 2}, 2: {"prop1": 3}}
+
+    non_matching = node_properties_endpoints.get(
+        G=sample_graph, node_properties=["prop1"], node_ids=[0, 1, 2], node_label="Other"
+    )
+    assert non_matching == {}
+
+
 @pytest.mark.db_integration
 def test_stream_single_node_property_with_db_properties(
     node_properties_endpoints_with_db: NodePropertiesArrowEndpoints, db_graph: Graph
