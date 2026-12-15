@@ -10,6 +10,7 @@ from graphdatascience.arrow_client.v2.job_client import JobClient
 from graphdatascience.graph.graph_api import Graph
 from graphdatascience.graph.graph_info import GraphInfo, GraphInfoWithDegrees
 from graphdatascience.graph_construction.arrow_v2_graph_constructor import ArrowV2GraphConstructor
+from graphdatascience.graph_construction.arrow_v2_triplet_graph_constructor import ArrowV2TripletGraphConstructor
 from graphdatascience.procedure_surface.api.catalog import (
     NodeLabelEndpoints,
     NodePropertiesEndpoints,
@@ -89,7 +90,7 @@ class CatalogArrowEndpoints(CatalogEndpoints):
     def construct(
         self,
         graph_name: str,
-        nodes: DataFrame | typing.List[DataFrame],
+        nodes: DataFrame | typing.List[DataFrame] | None = None,
         relationships: DataFrame | typing.List[DataFrame] | None = None,
         concurrency: int | None = None,
         undirected_relationship_types: typing.List[str] | None = None,
@@ -97,26 +98,39 @@ class CatalogArrowEndpoints(CatalogEndpoints):
         batch_size: int = 100000,
         overwrite: bool = False,
     ) -> Graph:
-        if overwrite:
-            self._graph_ops.drop(graph_name, fail_if_missing=False)
-
         if isinstance(nodes, DataFrame):
             nodes = [nodes]
-        if relationships is not None and isinstance(relationships, DataFrame):
+        if isinstance(relationships, DataFrame):
             relationships = [relationships]
         if relationships is None:
             relationships = []
+        if not nodes and not relationships:
+            raise ValueError("Constructing a graph requires node dataframes, relationship dataframes, or both.")
 
-        constructor = ArrowV2GraphConstructor(
-            self._arrow_client,
-            graph_name,
-            concurrency,
-            undirected_relationship_types,
-            inverse_indexed_relationship_types,
-            batch_size,
-            self._show_progress,
-        )
-        constructor.run(nodes, relationships)
+        if overwrite:
+            self._graph_ops.drop(graph_name, fail_if_missing=False)
+
+        if nodes:
+            ArrowV2GraphConstructor(
+                self._arrow_client,
+                graph_name,
+                concurrency,
+                undirected_relationship_types,
+                inverse_indexed_relationship_types,
+                batch_size,
+                self._show_progress,
+            ).run(nodes, relationships)
+        else:
+            ArrowV2TripletGraphConstructor(
+                self._arrow_client,
+                graph_name,
+                concurrency,
+                undirected_relationship_types,
+                inverse_indexed_relationship_types,
+                batch_size,
+                self._show_progress,
+            ).run(relationships)
+
         if self._graph_mapping_context:
             self._graph_mapping_context.register(graph_name)
         return get_graph(graph_name, self._arrow_client)
