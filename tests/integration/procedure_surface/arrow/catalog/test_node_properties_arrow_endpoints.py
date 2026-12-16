@@ -129,17 +129,24 @@ def test_get_node_properties(node_properties_endpoints: NodePropertiesArrowEndpo
 
 
 def test_get_node_properties_filtered_by_node_label(
-    node_properties_endpoints: NodePropertiesArrowEndpoints, sample_graph: Graph
+    node_properties_endpoints: NodePropertiesArrowEndpoints, arrow_client: AuthenticatedArrowClient
 ) -> None:
-    matching = node_properties_endpoints.get(
-        G=sample_graph, node_properties=["prop1"], node_ids=[0, 1, 2], node_label="Node"
-    )
-    assert matching == {0: {"prop1": 1}, 1: {"prop1": 2}, 2: {"prop1": 3}}
+    gdl = """
+        CREATE
+        (a: Node {prop1: 1}),
+        (b: Other {prop1: 2})
+    """
 
-    non_matching = node_properties_endpoints.get(
-        G=sample_graph, node_properties=["prop1"], node_ids=[0, 1, 2], node_label="Other"
-    )
-    assert non_matching == {}
+    with create_graph(arrow_client, "get_node_properties_by_label", gdl) as G:
+        node_properties = node_properties_endpoints.get(
+            G=G, node_properties=["prop1"], node_ids=[0, 1], node_label="Node"
+        )
+        assert node_properties == {0: {"prop1": 1}}
+
+        other_properties = node_properties_endpoints.get(
+            G=G, node_properties=["prop1"], node_ids=[0, 1], node_label="Other"
+        )
+        assert other_properties == {1: {"prop1": 2}}
 
 
 @pytest.mark.db_integration
