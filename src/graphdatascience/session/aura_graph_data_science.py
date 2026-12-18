@@ -386,7 +386,7 @@ class AuraGraphDataScience:
         """
         Return utility endpoints.
         """
-        return UtilArrowEndpoints(self._db_query_runner)
+        return UtilArrowEndpoints(self._authenticated_arrow_client, self._db_query_runner)
 
     @property
     def list_progress(self) -> ListProgressEndpoint:

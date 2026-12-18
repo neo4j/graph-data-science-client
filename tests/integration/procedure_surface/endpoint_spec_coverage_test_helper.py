@@ -298,8 +298,13 @@ def verify_result_fields(
 
     client_path = _client_path(endpoint)
     return_annotation = typing.get_type_hints(callable_object).get("return")
-    if _is_dataframe(return_annotation) or return_annotation in RETURN_VERIFICATION_SKIPPED_TYPES:
+    if (
+        _is_dataframe(return_annotation)
+        or _is_mapping(return_annotation)
+        or return_annotation in RETURN_VERIFICATION_SKIPPED_TYPES
+    ):
         # Stream modes return a DataFrame, which is not modelled field by field.
+        # Mapping results pivot the spec's rows by a key (e.g. node id), so their fields cannot be matched.
         return
 
     result_type = _result_model(return_annotation)
@@ -520,6 +525,11 @@ def _annotation_kinds(annotation: Any) -> set[str]:
 
 def _is_dataframe(annotation: Any) -> bool:
     return annotation is DataFrame or (inspect.isclass(annotation) and issubclass(annotation, DataFrame))
+
+
+def _is_mapping(annotation: Any) -> bool:
+    origin = typing.get_origin(annotation) or annotation
+    return inspect.isclass(origin) and issubclass(origin, dict)
 
 
 def _result_model(annotation: Any) -> type[BaseModel] | None:
