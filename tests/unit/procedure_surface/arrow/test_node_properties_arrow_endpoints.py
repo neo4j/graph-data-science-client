@@ -1,5 +1,7 @@
 from unittest.mock import Mock
 
+from pytest_mock import MockerFixture
+
 from graphdatascience.arrow_client.authenticated_flight_client import AuthenticatedArrowClient
 from graphdatascience.graph.graph_api import Graph
 from graphdatascience.procedure_surface.arrow.catalog.node_properties_arrow_endpoints import (
@@ -8,7 +10,7 @@ from graphdatascience.procedure_surface.arrow.catalog.node_properties_arrow_endp
 from tests.unit.arrow_client.arrow_test_utils import ArrowTestResult
 
 
-def test_get_returns_properties_by_node_id(mocker) -> None:
+def test_get_returns_properties_by_node_id(mocker: MockerFixture) -> None:
     arrow_client = mocker.Mock(spec=AuthenticatedArrowClient)
     arrow_client.do_action_with_retry.return_value = [
         ArrowTestResult({"0": {"prop1": 1, "prop2": 42.0}, "2": {"prop1": 3, "prop2": 44.0}})
@@ -26,7 +28,7 @@ def test_get_returns_properties_by_node_id(mocker) -> None:
     )
 
 
-def test_get_returns_empty_mapping_for_no_matches(mocker) -> None:
+def test_get_returns_empty_mapping_for_no_matches(mocker: MockerFixture) -> None:
     arrow_client = mocker.Mock(spec=AuthenticatedArrowClient)
     arrow_client.do_action_with_retry.return_value = [ArrowTestResult({})]
     endpoints = NodePropertiesArrowEndpoints(arrow_client)
