@@ -384,7 +384,7 @@ class GdsArrowClient:
     def upload_triplets(
         self,
         job_id: str,
-        data: pyarrow.Table | list[pyarrow.RecordBatch] | pandas.DataFrame,
+        data: pyarrow.Table | list[pyarrow.RecordBatch] | pandas.DataFrame | list[pandas.DataFrame],
         batch_size: int = 10000,
         progress_callback: ProgressCallback = lambda num_triplets: None,
         termination_flag: TerminationFlag | None = None,

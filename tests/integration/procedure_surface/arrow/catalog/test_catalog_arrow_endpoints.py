@@ -125,6 +125,49 @@ def test_construct(arrow_client: AuthenticatedArrowClient) -> None:
         assert len(endpoints.list("g")) == 1
 
 
+def test_construct_from_relationships_only(arrow_client: AuthenticatedArrowClient) -> None:
+    relationships = DataFrame(
+        {
+            "sourceNodeId": [0, 1],
+            "targetNodeId": [1, 2],
+            "relationshipType": ["REL", "REL2"],
+            "weight": [1337.2, 42.0],
+        }
+    )
+
+    endpoints = CatalogArrowEndpoints(arrow_client)
+    with endpoints.construct(graph_name="g", relationships=relationships) as G:
+        assert G.name() == "g"
+        assert G.node_count() == 3
+        assert G.relationship_count() == 2
+        assert set(G.relationship_types()) == {"REL", "REL2"}
+        assert G.relationship_properties()["REL"] == ["weight"]
+
+
+def test_construct_from_relationships_only_with_triplet_columns(arrow_client: AuthenticatedArrowClient) -> None:
+    relationships = DataFrame(
+        {
+            "sourceNodeId": [0, 1],
+            "targetNodeId": [1, 2],
+            "relationshipType": ["REL", "REL"],
+            "sourceNodeLabels": [["Person"], ["Person"]],
+            "targetNodeLabels": [["Person"], ["Company"]],
+            "sourceNode.age": [30, 40],
+            "targetNode.age": [40, 50],
+            "weight": [1.5, 2.5],
+        }
+    )
+
+    endpoints = CatalogArrowEndpoints(arrow_client)
+    with endpoints.construct(graph_name="g", relationships=relationships) as G:
+        assert G.node_count() == 3
+        assert G.relationship_count() == 2
+        assert set(G.node_labels()) == {"Person", "Company"}
+        assert "age" in G.node_properties()["Person"]
+        assert "age" in G.node_properties()["Company"]
+        assert G.relationship_properties()["REL"] == ["weight"]
+
+
 def test_load_dataset(catalog_endpoints: CatalogArrowEndpoints) -> None:
     with catalog_endpoints.datasets.load_karate_club() as G:
         assert G.name() == "karate_club"
