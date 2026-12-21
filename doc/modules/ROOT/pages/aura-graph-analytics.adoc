@@ -375,10 +375,12 @@ gds.graph.project.native(
     relationship_properties: Optional[str | list[str]] = None,
     job_id: Optional[str] = None,
     concurrency: Optional[int] = None,
+    read_concurrency: Optional[int] = None,
     undirected_relationship_types: Optional[list[str]] = None,
     inverse_indexed_relationship_types: Optional[list[str]] = None,
     batch_size: Optional[int] = None,
-    logging: bool = True
+    logging: bool = True,
+    overwrite: bool = False
 ): GraphWithProjectResult
 ----
 

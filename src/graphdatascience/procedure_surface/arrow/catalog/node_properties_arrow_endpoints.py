@@ -1,3 +1,5 @@
+from typing import Any
+
 from pandas import DataFrame
 
 from graphdatascience.arrow_client.authenticated_flight_client import AuthenticatedArrowClient
@@ -81,6 +83,25 @@ class NodePropertiesArrowEndpoints(NodePropertiesEndpoints):
             return join_db_node_properties(result, db_node_properties, self._query_runner)  # type: ignore
 
         return result
+
+    def get(
+        self,
+        G: Graph,
+        node_properties: list[str],
+        node_ids: list[int],
+        *,
+        node_label: str = "*",
+    ) -> dict[int, dict[str, Any]]:
+        config = ConfigConverter.convert_to_gds_config(
+            graph_name=G.name(),
+            node_properties=node_properties,
+            node_ids=node_ids,
+            node_label=node_label,
+        )
+        result = self._arrow_client.do_action_with_retry("v2/graph.nodeProperties.get", config)
+        properties_by_node_id = deserialize_single(result)
+
+        return {int(node_id): properties for node_id, properties in properties_by_node_id.items()}
 
     def write(
         self,

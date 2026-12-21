@@ -62,7 +62,7 @@ class CatalogEndpoints(ABC):
     def construct(
         self,
         graph_name: str,
-        nodes: DataFrame | list[DataFrame],
+        nodes: DataFrame | list[DataFrame] | None = None,
         relationships: DataFrame | list[DataFrame] | None = None,
         concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
@@ -82,6 +82,10 @@ class CatalogEndpoints(ABC):
             - `nodeId` to identify uniquely the node overall dataframes
             - `labels` to specify the labels of the node as a list of strings (optional)
             - other columns are treated as node properties
+
+            Can be omitted on GDS sessions to construct a graph from relationship dataframes only.
+            The nodes are then created implicitly from the node ids referenced in the relationship
+            dataframes.
         relationships
             Relationship dataframes. A dataframe should follow the schema:
 
@@ -89,6 +93,10 @@ class CatalogEndpoints(ABC):
             - `targetNodeId` to identify the end node of the relationship
             - `relationshipType` to specify the type of the relationship (optional)
             - other columns are treated as relationship properties
+
+            When `nodes` is omitted, the following triplet-native columns pass through unchanged:
+            `sourceNodeLabels` and `targetNodeLabels` to label the implicit nodes, and
+            `sourceNode.<property>` and `targetNode.<property>` to add node properties.
         concurrency
             Number of concurrent threads to use.
         undirected_relationship_types

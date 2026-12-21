@@ -105,6 +105,165 @@ def test_node_properties_endpoint_inherits_show_progress(mocker: MockerFixture) 
     assert getattr(loud_endpoints.node_properties, "_show_progress") is True
 
 
+def _triplet_endpoints(mocker: MockerFixture, job_id: str) -> CatalogArrowEndpoints:
+    arrow_client = mocker.Mock(spec=AuthenticatedArrowClient)
+
+    construct_done_status = JobStatus(jobId=job_id, status="Done", progress=-1, description="")
+
+    do_action_with_retry = mocker.Mock()
+    do_action_with_retry.side_effect = [iter([ArrowTestResult(construct_done_status.dump_camel())])]
+    arrow_client.do_action_with_retry = do_action_with_retry
+
+    return CatalogArrowEndpoints(arrow_client=arrow_client)
+
+
+def _patch_triplet_arrow_client(
+    mocker: MockerFixture, job_id: str
+) -> tuple[mock.MagicMock, mock.MagicMock, mock.MagicMock]:
+    create = mocker.patch(
+        "graphdatascience.arrow_client.v2.gds_arrow_client.GdsArrowClient.create_graph_from_triplets",
+        return_value=job_id,
+    )
+    upload = mocker.patch(
+        "graphdatascience.arrow_client.v2.gds_arrow_client.GdsArrowClient.upload_triplets",
+        return_value=None,
+    )
+    done = mocker.patch(
+        "graphdatascience.arrow_client.v2.gds_arrow_client.GdsArrowClient.triplet_load_done",
+        return_value=None,
+    )
+    return create, upload, done
+
+
+def test_construct_from_relationships_only(mocker: MockerFixture) -> None:
+    endpoints = _triplet_endpoints(mocker, "job-123")
+    create, upload, done = _patch_triplet_arrow_client(mocker, "job-123")
+    create_tables = mocker.patch(
+        "graphdatascience.arrow_client.v2.gds_arrow_client.GdsArrowClient.create_graph",
+        return_value="job-123",
+    )
+
+    relationships = DataFrame(
+        {
+            "sourceNodeId": [0, 1],
+            "targetNodeId": [1, 2],
+            "relationshipType": ["REL", "REL"],
+            "weight": [0.2, 0.3],
+        }
+    )
+
+    G = endpoints.construct(graph_name="g", relationships=relationships)
+
+    assert G.name() == "g"
+    create_tables.assert_not_called()
+    create.assert_called_once_with(
+        graph_name="g",
+        undirected_relationship_types=[],
+        inverse_indexed_relationship_types=[],
+        concurrency=None,
+    )
+    upload.assert_called_once()
+    assert upload.call_args.args[0] == "job-123"
+    uploaded = upload.call_args.args[1]
+    assert len(uploaded) == 1
+    assert list(uploaded[0].columns) == ["sourceNode", "targetNode", "relationshipType", "relationship.weight"]
+    assert uploaded[0]["sourceNode"].tolist() == [0, 1]
+    assert uploaded[0]["relationship.weight"].tolist() == [0.2, 0.3]
+    done.assert_called_once_with("job-123")
+
+
+def test_construct_from_relationships_only_passes_triplet_columns_through(mocker: MockerFixture) -> None:
+    endpoints = _triplet_endpoints(mocker, "job-123")
+    _, upload, _ = _patch_triplet_arrow_client(mocker, "job-123")
+
+    relationships = DataFrame(
+        {
+            "sourceNodeId": [0],
+            "targetNodeId": [1],
+            "relationshipType": ["REL"],
+            "sourceNodeLabels": [["A"]],
+            "targetNodeLabels": [["B"]],
+            "sourceNode.age": [42],
+            "targetNode.age": [43],
+        }
+    )
+
+    endpoints.construct(graph_name="g", relationships=relationships)
+
+    uploaded = upload.call_args.args[1][0]
+    assert list(uploaded.columns) == [
+        "sourceNode",
+        "targetNode",
+        "relationshipType",
+        "sourceNodeLabels",
+        "targetNodeLabels",
+        "sourceNode.age",
+        "targetNode.age",
+    ]
+
+
+def test_construct_from_relationships_only_forwards_options(mocker: MockerFixture) -> None:
+    endpoints = _triplet_endpoints(mocker, "job-123")
+    create, _, _ = _patch_triplet_arrow_client(mocker, "job-123")
+    drop_spy = mocker.patch.object(endpoints._graph_ops, "drop")
+
+    endpoints.construct(
+        graph_name="g",
+        nodes=[],
+        relationships=DataFrame({"sourceNodeId": [0], "targetNodeId": [1]}),
+        concurrency=4,
+        undirected_relationship_types=["REL"],
+        inverse_indexed_relationship_types=["REV"],
+        overwrite=True,
+    )
+
+    drop_spy.assert_called_once_with("g", fail_if_missing=False)
+    create.assert_called_once_with(
+        graph_name="g",
+        undirected_relationship_types=["REL"],
+        inverse_indexed_relationship_types=["REV"],
+        concurrency=4,
+    )
+
+
+def test_construct_from_relationships_only_rejects_duplicate_id_columns(mocker: MockerFixture) -> None:
+    endpoints = _triplet_endpoints(mocker, "job-123")
+    create, upload, done = _patch_triplet_arrow_client(mocker, "job-123")
+
+    relationships = DataFrame({"sourceNodeId": [0], "sourceNode": [0], "targetNodeId": [1]})
+
+    with pytest.raises(ValueError, match="has both 'sourceNodeId' and 'sourceNode' columns"):
+        endpoints.construct(graph_name="g", relationships=relationships)
+
+    create.assert_not_called()
+    upload.assert_not_called()
+    done.assert_not_called()
+
+
+def test_construct_requires_nodes_or_relationships(mocker: MockerFixture) -> None:
+    endpoints = _triplet_endpoints(mocker, "job-123")
+    drop_spy = mocker.patch.object(endpoints._graph_ops, "drop")
+
+    with pytest.raises(ValueError, match="requires node dataframes, relationship dataframes, or both"):
+        endpoints.construct(graph_name="g", overwrite=True)
+
+    drop_spy.assert_not_called()
+
+
+def test_construct_from_relationships_only_registers_graph_mapping(mocker: MockerFixture) -> None:
+    endpoints = _triplet_endpoints(mocker, "job-123")
+    _patch_triplet_arrow_client(mocker, "job-123")
+    endpoints._graph_mapping_context = mocker.Mock(spec=GraphMappingContext)
+    register_spy = mocker.patch.object(endpoints._graph_mapping_context, "register")
+
+    endpoints.construct(
+        graph_name="g",
+        relationships=DataFrame({"sourceNodeId": [0], "targetNodeId": [1]}),
+    )
+
+    register_spy.assert_called_once_with("g")
+
+
 def patch_gds_arrow_client(create_graph_job_id: str) -> ExitStack:
     exit_stack = ExitStack()
     patches = [

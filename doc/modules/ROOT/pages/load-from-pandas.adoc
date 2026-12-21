@@ -6,12 +6,12 @@ In addition to projecting a graph from the Neo4j database, it is also possible t
 .Graph construct signature
 [opts="header",cols="1m,7m,1m,6", role="no-break"]
 |===
-| Name                            | Type                                |Default | Description
-| graph_name                      | str                                 | -      | Name of the graph to be constructed.
-| nodes                           | Union[DataFrame, List[DataFrame]]   | -      | One or more dataframes containing node data.
-| relationships                   | Union[DataFrame, List[DataFrame]]   | -      | One or more dataframes containing relationship data.
-| concurrency                     | int                                 | 4      | Number of threads used to construct the graph.
-| undirected_relationship_types   | Optional[List[str]]                 | None   | List of relationship types to be projected as undirected.
+| Name                            | Type                                     |Default | Description
+| graph_name                      | str                                      | -      | Name of the graph to be constructed.
+| nodes                           | Union[DataFrame, List[DataFrame], None]  | None   | One or more dataframes containing node data. On GDS sessions, can be omitted to construct from relationship data only, see <<construct-from-relationships>>.
+| relationships                   | Union[DataFrame, List[DataFrame], None]  | None   | One or more dataframes containing relationship data. Required if nodes is omitted.
+| concurrency                     | int                                      | 4      | Number of threads used to construct the graph.
+| undirected_relationship_types   | Optional[List[str]]                      | None   | List of relationship types to be projected as undirected.
 |===
 
 
@@ -65,6 +65,42 @@ CREATE
 ----
 
 The supported format for the node data frames is described in link:{gds-docs-base-uri}/graph-project-apache-arrow/#arrow-node-columns[Arrow node schema] and the format for the relationship data frames is described in link:{gds-docs-base-uri}/graph-project-apache-arrow/#arrow-relationship-columns[Arrow relationship schema].
+
+[[construct-from-relationships]]
+== Construct from relationship data only
+
+On Aura Graph Analytics (GDS sessions), `construct` can create a graph from relationship dataframes alone.
+Omit the node dataframes and pass only `relationships`:
+
+[source,python,session=true]
+----
+relationships = pandas.DataFrame(
+    {
+        "sourceNodeId": [0, 1, 2, 3],
+        "targetNodeId": [1, 2, 3, 0],
+        "relationshipType": ["REL", "REL", "REL", "REL"],
+        "weight": [0.0, 0.0, 0.1, 42.0]
+    }
+)
+
+G = gds.graph.construct(
+    "my-graph",          # Graph name
+    relationships=relationships
+)
+
+assert "REL" in G.relationship_types()
+----
+
+The nodes are created implicitly from the node ids referenced in the relationship dataframes.
+A node keeps the labels and properties of the row that first references it.
+
+The relationship dataframes follow the same schema as in the example above: `sourceNodeId` and `targetNodeId` identify the relationship endpoints, `relationshipType` is optional, and all other columns are treated as relationship properties.
+Additionally, the following columns pass through unchanged to configure the implicit nodes:
+
+* `sourceNodeLabels` and `targetNodeLabels` set the labels of the source and target nodes,
+* `sourceNode.<property>` and `targetNode.<property>` set node properties on the source and target nodes.
+
+NOTE: Relationship dataframes can only be used without node dataframes on Aura Graph Analytics.
 
 
 [.enterprise-edition]
