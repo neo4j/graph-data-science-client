@@ -73,7 +73,7 @@ class CatalogCypherEndpoints(CatalogEndpoints):
     def construct(
         self,
         graph_name: str,
-        nodes: DataFrame | list[DataFrame],
+        nodes: DataFrame | list[DataFrame] | None = None,
         relationships: DataFrame | list[DataFrame] | None = None,
         concurrency: int | None = None,
         undirected_relationship_types: list[str] | None = None,
@@ -81,15 +81,21 @@ class CatalogCypherEndpoints(CatalogEndpoints):
         batch_size: int = 100000,
         overwrite: bool = False,
     ) -> Graph:
-        if overwrite:
-            self._graph_ops.drop(graph_name, fail_if_missing=False)
-
         if isinstance(nodes, DataFrame):
             nodes = [nodes]
         if relationships is None:
             relationships = []
         elif isinstance(relationships, DataFrame):
             relationships = [relationships]
+        if not nodes and not relationships:
+            raise ValueError("Constructing a graph requires node dataframes, relationship dataframes, or both.")
+        if not nodes:
+            raise ValueError(
+                "Constructing a graph from relationship dataframes only is supported only on GDS sessions."
+            )
+
+        if overwrite:
+            self._graph_ops.drop(graph_name, fail_if_missing=False)
 
         graph_constructor: GraphConstructor
         if self._arrow_client is not None:

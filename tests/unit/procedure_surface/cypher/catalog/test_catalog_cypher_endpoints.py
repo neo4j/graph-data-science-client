@@ -211,6 +211,27 @@ def test_construct_does_not_drop_by_default() -> None:
     assert not any("gds.graph.drop" in q for q in runner.queries)
 
 
+def test_construct_without_nodes_raises() -> None:
+    endpoints, runner = _endpoints()
+
+    with pytest.raises(ValueError, match="supported only on GDS sessions"):
+        endpoints.construct(
+            graph_name="g",
+            relationships=pd.DataFrame({"sourceNodeId": [0], "targetNodeId": [1]}),
+        )
+
+    assert not runner.queries
+
+
+def test_construct_without_nodes_or_relationships_raises() -> None:
+    endpoints, runner = _endpoints()
+
+    with pytest.raises(ValueError, match="requires node dataframes, relationship dataframes, or both"):
+        endpoints.construct(graph_name="g", overwrite=True)
+
+    assert not runner.queries
+
+
 def test_generate_overwrite_drops_existing_graph_first() -> None:
     runner = CollectingQueryRunner(
         DEFAULT_SERVER_VERSION,
