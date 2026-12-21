@@ -8,7 +8,7 @@ from pathlib import Path
 # branch needs its own version in the copies that live on that branch, so a new release
 # branch adds itself here when it is cut.
 WORKFLOW_FILES = [
-    "docs-generate-html.yml",
+    "docs-trigger-builds.yml",
     "docs-pr-checks.yml",
     "docs-api-reference.yml",
     "docs-teardown.yml",

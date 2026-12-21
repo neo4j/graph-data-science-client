@@ -35,7 +35,6 @@ jobs:
   #       run: echo "Approved"
 
   deploy-docs:
-    if: ${{ !startsWith(github.event.workflow_run.head_branch, 'dependabot/') }}
     # needs: [approve-fork]
     # Run when approve-fork succeeded (fork, approved) or was skipped (non-fork).
     # Uncomment the conclusion check to deploy only when the PR builds cleanly:
@@ -45,15 +44,8 @@ jobs:
     #   (needs.approve-fork.result == 'success' || needs.approve-fork.result == 'skipped')
 
     runs-on: ubuntu-latest
-    steps:
-      - name: Patch eMudhra CA compromise (CVE-2026-111943)
-        shell: bash
-        working-directory: .
-        run: |
-          sudo apt-get update
-          sudo apt-get install --only-upgrade -y ca-certificates
-          sudo update-ca-certificates --fresh
 
+    steps:
       - name: "Download built documentation"
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -200,7 +192,7 @@ jobs:
       
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
         with:
-          node-version: "24.22.1"
+          node-version: 24.22.1
 
       - id: prepare-deploy-dir
         name: Prepare deploy directory
@@ -221,7 +213,8 @@ jobs:
           SURGE_TOKEN: "${{ secrets.DOCS_SURGE_TOKEN }}"
           DEPLOY_DIR: ${{ runner.temp }}/deploy-docs
         run: |
-          npm install -g surge
+          # install only a surge release that is at least 7 days old
+          npm install -g surge --min-release-age=7
           cd "$DEPLOY_DIR"
           surge . "$DEPLOY_URL" --token "$SURGE_TOKEN"
 
