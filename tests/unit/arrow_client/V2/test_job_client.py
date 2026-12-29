@@ -175,158 +175,13 @@ def test_wait_for_job_progress_bar_qualitative(mocker: MockerFixture) -> None:
         assert any("Algo [elapsed: 00:00 , status: FINISHED]" in line for line in progress_output)
 
 
-def test_wait_for_job_progress_bar_with_steps(mocker: MockerFixture) -> None:
+def test_wait_for_job_uses_single_bar(mocker: MockerFixture) -> None:
     mock_client = mocker.Mock()
-    job_id = "test-job-steps"
+    job_id = "test-job-single-bar"
     statuses = [
-        JobStatus(
-            jobId=job_id,
-            progress=0.33,
-            status="RUNNING",
-            description="GS :: Training epoch 1",
-            stepProgress={"current": 2, "total": 5, "progress": 0.0},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=0.4,
-            status="RUNNING",
-            description="GS :: Training epoch 1",
-            stepProgress={"current": 2, "total": 5, "progress": 0.5},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=0.5,
-            status="RUNNING",
-            description="GS :: Training epoch 2",
-            stepProgress={"current": 3, "total": 5, "progress": 0.0},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=1.0,
-            status="Done",
-            description="GS :: Processing results",
-            stepProgress={"current": 5, "total": 5, "progress": 1.0},
-        ),
-    ]
-
-    stub_action_responses(mocker, mock_client, statuses)
-
-    with StringIO() as pbarOutputStream:
-        client = JobClient(progress_bar_options={"file": pbarOutputStream, "mininterval": 0, "ascii": True})
-        client.wait_for_job(mock_client, job_id, show_progress=True)
-
-        output = pbarOutputStream.getvalue()
-        assert "step: 2/5, task: Training epoch 1" in output
-        assert "step: 3/5, task: Training epoch 2" in output
-        # The terminal poll's step is rendered (as its own bar) and kept on the final line.
-        assert "status: Done, step: 5/5, task: Processing results" in output
-        assert "status: FINISHED, step: 5/5, task: Processing results" in output
-
-
-def test_wait_for_job_replaces_bar_when_step_changes(mocker: MockerFixture) -> None:
-    mock_client = mocker.Mock()
-    job_id = "test-job-steps"
-    statuses = [
-        JobStatus(
-            jobId=job_id,
-            progress=0.2,
-            status="RUNNING",
-            description="Algo :: walks",
-            stepProgress={"current": 1, "total": 3},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=0.2,
-            status="RUNNING",
-            description="Algo :: walks",
-            stepProgress={"current": 1, "total": 3},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=0.6,
-            status="RUNNING",
-            description="Algo :: epoch 1",
-            stepProgress={"current": 2, "total": 3, "progress": 0.0},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=1.0,
-            status="Done",
-            description="Algo :: results",
-            stepProgress={"current": 3, "total": 3, "progress": 1.0},
-        ),
-    ]
-
-    stub_action_responses(mocker, mock_client, statuses)
-
-    bar_cls = mocker.patch("graphdatascience.arrow_client.v2.job_client.TqdmProgressBar")
-    bars = [mocker.Mock(), mocker.Mock(), mocker.Mock()]
-    bar_cls.side_effect = bars
-
-    JobClient().wait_for_job(mock_client, job_id, show_progress=True)
-
-    # step 1 stays qualitative for two polls (one bar, updated in place), step 2 replaces it,
-    # and the terminal step 3 replaces step 2 to surface the final step on the closing bar.
-    assert bar_cls.call_count == 3
-    assert bars[0].update.call_count == 2
-    bars[0].close.assert_called_once()
-    bars[1].close.assert_called_once()
-    bars[2].close.assert_not_called()
-    bars[2].finish.assert_called_once_with(success=True, step="3/3", sub_tasks_description="results")
-
-
-def test_wait_for_job_replaces_bar_when_step_mode_changes(mocker: MockerFixture) -> None:
-    mock_client = mocker.Mock()
-    job_id = "test-job-mode"
-    statuses = [
-        JobStatus(
-            jobId=job_id,
-            progress=0.33,
-            status="RUNNING",
-            description="FP :: Computing event vectors",
-            stepProgress={"current": 2, "total": 3},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=0.5,
-            status="RUNNING",
-            description="FP :: Computing embeddings",
-            stepProgress={"current": 2, "total": 3, "progress": 0.5},
-        ),
-        JobStatus(
-            jobId=job_id,
-            progress=1.0,
-            status="Done",
-            description="FP :: Processing results",
-            stepProgress={"current": 3, "total": 3, "progress": 1.0},
-        ),
-    ]
-
-    stub_action_responses(mocker, mock_client, statuses)
-
-    bar_cls = mocker.patch("graphdatascience.arrow_client.v2.job_client.TqdmProgressBar")
-    bars = [mocker.Mock(), mocker.Mock(), mocker.Mock()]
-    bar_cls.side_effect = bars
-
-    JobClient().wait_for_job(mock_client, job_id, show_progress=True)
-
-    # Same step number but qualitative -> quantitative replaces the bar, and the terminal
-    # step 3 replaces it again to surface the final step on the closing bar.
-    assert bar_cls.call_count == 3
-    assert bar_cls.call_args_list[0].kwargs["relative_progress"] is None
-    assert bar_cls.call_args_list[1].kwargs["relative_progress"] == 50.0
-    assert bar_cls.call_args_list[2].kwargs["relative_progress"] == 100.0
-    bars[0].close.assert_called_once()
-    bars[1].close.assert_called_once()
-    bars[2].finish.assert_called_once_with(success=True, step="3/3", sub_tasks_description="Processing results")
-
-
-def test_wait_for_job_without_step_progress_uses_single_bar(mocker: MockerFixture) -> None:
-    mock_client = mocker.Mock()
-    job_id = "test-job-legacy"
-    statuses = [
-        JobStatus(jobId=job_id, progress=0.5, status="RUNNING", description="Algo :: Halfway there"),
-        JobStatus(jobId=job_id, progress=1.0, status="Done", description="Algo"),
+        JobStatus(jobId=job_id, progress=0.25, status="RUNNING", description="GS :: Training epoch 1"),
+        JobStatus(jobId=job_id, progress=0.5, status="RUNNING", description="GS :: Training epoch 2"),
+        JobStatus(jobId=job_id, progress=1.0, status="Done", description="GS"),
     ]
 
     stub_action_responses(mocker, mock_client, statuses)
@@ -337,11 +192,41 @@ def test_wait_for_job_without_step_progress_uses_single_bar(mocker: MockerFixtur
 
     JobClient().wait_for_job(mock_client, job_id, show_progress=True)
 
-    # The terminal poll reuses the existing bar (no step to replace) and closes it with no step.
     assert bar_cls.call_count == 1
-    assert bars[0].update.call_count == 2
-    bars[0].close.assert_not_called()
-    bars[0].finish.assert_called_once_with(success=True, step=None, sub_tasks_description=None)
+    assert bar_cls.call_args.kwargs["relative_progress"] == 25.0
+    assert [c.args for c in bars[0].update.call_args_list] == [
+        ("RUNNING", 25.0, "Training epoch 1"),
+        ("RUNNING", 50.0, "Training epoch 2"),
+        ("Done", 100.0, None),
+    ]
+    bars[0].finish.assert_called_once_with(success=True, sub_tasks_description=None)
+
+
+def test_wait_for_job_ignores_step_progress_from_older_servers(mocker: MockerFixture) -> None:
+    mock_client = mocker.Mock()
+    job_id = "test-job-older-server"
+    responses = [
+        {
+            "jobId": job_id,
+            "progress": 0.375,
+            "status": "RUNNING",
+            "description": "FP :: Computing embeddings",
+            "stepProgress": {"current": 2, "total": 4, "progress": 0.5},
+        },
+        {"jobId": job_id, "progress": 1.0, "status": "Done", "description": "FP", "stepProgress": None},
+    ]
+
+    stub_action_responses(mocker, mock_client, responses)
+
+    bar_cls = mocker.patch("graphdatascience.arrow_client.v2.job_client.TqdmProgressBar")
+    bars = [mocker.Mock()]
+    bar_cls.side_effect = bars
+
+    JobClient().wait_for_job(mock_client, job_id, show_progress=True)
+
+    assert bar_cls.call_count == 1
+    bars[0].update.assert_any_call("RUNNING", 37.5, "Computing embeddings")
+    bars[0].finish.assert_called_once_with(success=True, sub_tasks_description=None)
 
 
 def test_get_summary(mocker: MockerFixture) -> None:

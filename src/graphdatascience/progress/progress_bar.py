@@ -29,17 +29,11 @@ class ProgressBar(ABC):
         status: str,
         progress: float | None,
         sub_tasks_description: str | None = None,
-        step: str | None = None,
     ) -> None:
         pass
 
     @abstractmethod
-    def finish(self, success: bool, step: str | None = None, sub_tasks_description: str | None = None) -> None:
-        pass
-
-    @abstractmethod
-    def close(self) -> None:
-        """Abandon the bar without leaving a final line, e.g. to replace it with a new one."""
+    def finish(self, success: bool, sub_tasks_description: str | None = None) -> None:
         pass
 
 
@@ -89,10 +83,8 @@ class TqdmProgressBar(ProgressBar):
         self.finish(success=exception_value is None)
 
     @staticmethod
-    def _postfix(status: str, step: str | None, sub_tasks_description: str | None) -> str:
+    def _postfix(status: str, sub_tasks_description: str | None) -> str:
         postfix_parts = [f"status: {status}"]
-        if step is not None:
-            postfix_parts.append(f"step: {step}")
         if sub_tasks_description:
             postfix_parts.append(f"task: {sub_tasks_description}")
         return ", ".join(postfix_parts)
@@ -102,9 +94,8 @@ class TqdmProgressBar(ProgressBar):
         status: str,
         progress: float | None,
         sub_tasks_description: str | None = None,
-        step: str | None = None,
     ) -> None:
-        self._tqdm_bar.set_postfix_str(self._postfix(status, step, sub_tasks_description), refresh=False)
+        self._tqdm_bar.set_postfix_str(self._postfix(status, sub_tasks_description), refresh=False)
 
         if progress is not None:
             # tqdm skips the redraw when the delta is below its dynamic threshold, which
@@ -114,15 +105,11 @@ class TqdmProgressBar(ProgressBar):
         else:
             self._tqdm_bar.refresh()
 
-    def close(self) -> None:
-        self._tqdm_bar.leave = False
-        self._tqdm_bar.close()
-
-    def finish(self, success: bool, step: str | None = None, sub_tasks_description: str | None = None) -> None:
+    def finish(self, success: bool, sub_tasks_description: str | None = None) -> None:
         if success and self._tqdm_bar.total is not None:
             self._tqdm_bar.update(self._tqdm_bar.total - self._tqdm_bar.n)
         status = "FINISHED" if success else "FAILED"
-        self._tqdm_bar.set_postfix_str(self._postfix(status, step, sub_tasks_description), refresh=True)
+        self._tqdm_bar.set_postfix_str(self._postfix(status, sub_tasks_description), refresh=True)
         self._tqdm_bar.close()
 
     @staticmethod
@@ -150,12 +137,8 @@ class NoOpProgressBar(ProgressBar):
         status: str,
         progress: float | None,
         sub_tasks_description: str | None = None,
-        step: str | None = None,
     ) -> None:
         pass
 
-    def finish(self, success: bool, step: str | None = None, sub_tasks_description: str | None = None) -> None:
-        pass
-
-    def close(self) -> None:
+    def finish(self, success: bool, sub_tasks_description: str | None = None) -> None:
         pass
