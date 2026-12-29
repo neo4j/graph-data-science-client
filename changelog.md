@@ -17,5 +17,8 @@
 
 ## Improvements
 
+- Progress for Aura Graph Analytics jobs that run in steps is shown as a single progress bar for the
+  whole job, with the current step as the task description, instead of one bar per step.
+
 
 ## Other changes
