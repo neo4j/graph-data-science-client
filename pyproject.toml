@@ -61,10 +61,10 @@ dev = [
 ]
 
 dev-base = [
-    "ruff==0.17.7",
-    "mypy==2.4.1",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     "pandas-stubs==3.1.2.261202",
-    "tox==4.68.4",
+    "tox==4.71.1",
     "types-setuptools==84.2.0.20261204",
     "types-requests",
     "types-tqdm",
@@ -77,7 +77,7 @@ test = [
     "pytest-timeout",
     "requests_mock == 1.12.1",
     "pytest_mock==3.17.0",
-    "testcontainers == 4.15.0",
+    "testcontainers==4.16.0",
     "python-dateutil >= 2.9, < 5",
 ]
 
